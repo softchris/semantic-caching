@@ -27,7 +27,7 @@
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -173,7 +173,7 @@
       <a class="btn" href="demo-script.html">Demo script</a>
     </div>
 
-    <div class="video">
+    <div class="video" id="demo">
       <video controls preload="metadata" playsinline poster="images/demo-poster.jpg">
         <source src="video/semantic-cache-demo.mp4" type="video/mp4">
         Your browser can't play this video. <a href="video/semantic-cache-demo.mp4">Download the MP4</a>.

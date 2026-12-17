@@ -4,13 +4,11 @@
 **chat model**. When a question means the same as one that was already answered, the answer comes
 straight from Redis: no LLM call, no tokens, no waiting.
 
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/softchris/semantic-caching@main/docs/video/semantic-cache-demo.mp4" title="Watch the 1:44 demo video">
-    <img src="docs/images/demo-thumbnail.png" alt="Watch the demo video (1:44): Semantic Cache for n8n AI Agents" width="760">
-  </a>
-  <br>
-  <sub>▶ Click to watch the 1:44 demo · <a href="https://softchris.github.io/semantic-caching/"><b>project site</b></a> · <a href="docs/video/semantic-cache-demo.mp4">MP4 in repo</a> · <a href="docs/demo-script.md">script</a></sub>
-</p>
+**Project page:** https://softchris.github.io/semantic-caching/
+
+[![Watch the 1 min 44 s demo of Semantic Cache for n8n](docs/images/demo-poster-play.jpg)](https://softchris.github.io/semantic-caching/#demo)
+
+**▶ Watch the demo (1 min 44 s):** [on the project page](https://softchris.github.io/semantic-caching/#demo) or [open the MP4](docs/video/semantic-cache-demo.mp4). [Demo script](docs/demo-script.md).
 
 > Hackathon project · works with any chat model n8n supports · plain Redis, no vector module needed ·
 > tested on n8n 2.50
