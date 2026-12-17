@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semantic Cache for n8n AI Agents</title>
+<meta name="description" content="A drop-in n8n node that answers reworded questions from Redis instead of calling the LLM again.">
+<meta property="og:title" content="Semantic Cache for n8n AI Agents">
+<meta property="og:description" content="Stop paying for the same answer twice. A drop-in n8n node that serves semantically similar questions from Redis.">
+<meta property="og:image" content="https://softchris.github.io/semantic-caching/images/demo-thumbnail.png">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f6f6f8;
+    --ink: #17171c;
+    --ink-2: #4a4a55;
+    --ink-3: #7a7a86;
+    --line: #e6e6ec;
+    --accent: #ea4b71;
+    --accent-soft: #fde8ee;
+    --ok: #1f9d55;
+    --ok-soft: #e4f6ec;
+    --radius: 14px;
+    --maxw: 1040px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.88);
+        backdrop-filter: saturate(180%) blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--ink); }
+  .brand svg { width: 26px; height: 26px; }
+  nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; font-size: 14.5px; }
+  nav ul a { color: var(--ink-2); }
+  nav ul a:hover { color: var(--ink); text-decoration: none; }
+  @media (max-width: 760px) { nav ul li:not(:last-child) { display: none; } }
+
+  /* hero */
+  header.hero { padding: 64px 0 28px; text-align: center; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .02em;
+             color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; }
+  h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.08; letter-spacing: -0.025em; margin: 18px 0 16px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 720px; margin: 0 auto; }
+  .cta { display: flex; gap: 12px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px;
+         font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--ink); background: #fff; }
+  .btn:hover { text-decoration: none; border-color: #cfcfd8; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:hover { background: #2a2a33; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* video */
+  .video { margin: 40px auto 0; max-width: 960px; border-radius: 18px; overflow: hidden;
+           box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 24px 60px -20px rgba(23,23,28,.35); background: #000; }
+  .video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .video-meta { text-align: center; font-size: 13.5px; color: var(--ink-3); margin-top: 12px; }
+
+  /* sections */
+  section { padding: 72px 0; }
+  section.soft { background: var(--bg-soft); }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 12px; }
+  .sub { color: var(--ink-2); font-size: 17.5px; max-width: 720px; margin: 0 0 36px; }
+  h3 { font-size: 18px; margin: 0 0 6px; letter-spacing: -0.01em; }
+
+  .grid { display: grid; gap: 18px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 860px) { .g3, .g2 { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+  .card .k { font-size: 13px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+
+  .bubbles { display: flex; flex-direction: column; gap: 10px; }
+  .bubble { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 14px 14px 14px 4px;
+            padding: 10px 14px; font-size: 15.5px; }
+  .bubble.hit { border-color: var(--ok); background: var(--ok-soft); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 650; border-radius: 6px; padding: 1px 7px; margin-left: 8px; vertical-align: 1px; }
+  .tag.llm { background: var(--accent-soft); color: var(--accent); }
+  .tag.cache { background: var(--ok-soft); color: var(--ok); }
+
+  .features li { margin: 0 0 10px; color: var(--ink-2); }
+  .features b { color: var(--ink); }
+
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 14.5px; color: var(--ink-2); margin-top: 10px; }
+  .shot-note { font-size: 13.5px; color: var(--ink-3); margin-top: 20px; }
+
+  .mermaid { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; text-align: center; }
+  .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); background: var(--bg-soft); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.c { text-align: center; white-space: nowrap; }
+  tr.us td { background: #fff7f9; font-weight: 600; }
+  .y { color: var(--ok); font-weight: 700; }
+  .n { color: #b8b8c2; }
+  .table-scroll { overflow-x: auto; border-radius: var(--radius); }
+
+  pre { background: #17171c; color: #e9e9ee; border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+        font: 13.5px/1.6 var(--mono); margin: 10px 0 0; }
+  pre .c { color: #8b8b98; }
+  code { font-family: var(--mono); font-size: .92em; background: var(--bg-soft); padding: 1px 5px; border-radius: 5px; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 46px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+                          background: var(--ink); color: #fff; font-weight: 650; font-size: 14px; display: grid; place-items: center; }
+  ol.steps h3 { margin-bottom: 2px; }
+  ol.steps p { margin: 4px 0 0; color: var(--ink-2); }
+
+  .split > *, .grid > *, ol.steps > li { min-width: 0; }
+  .mermaid svg { max-width: 100%; height: auto; }
+  .mermaid { overflow-x: auto; }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--ink-3); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Semantic Cache for n8n">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <ellipse cx="26" cy="14" rx="18" ry="7" fill="#DC382D"/>
+        <path d="M8 14v12c0 3.9 8 7 18 7s18-3.1 18-7V14c0 3.9-8 7-18 7S8 17.9 8 14z" fill="#A41E11"/>
+        <path d="M8 28v12c0 3.9 8 7 18 7 2.3 0 4.5-.2 6.5-.5" stroke="#A41E11" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="46" cy="44" r="12" fill="#EA4B71"/>
+        <path d="M40 44l4 4 8-8" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Semantic Cache
+    </a>
+    <ul>
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#different">Why it's different</a></li>
+      <li><a href="#quickstart">Quickstart</a></li>
+      <li><a href="https://github.com/softchris/semantic-caching">GitHub →</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow">n8n hackathon · community node</span>
+    <h1>Stop paying for the<br><em>same answer twice.</em></h1>
+    <p class="lede">A drop-in node for n8n AI Agents. When a question means the same as one that was already answered,
+      the answer comes straight from Redis: no LLM call, no tokens, no waiting.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/softchris/semantic-caching">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View on GitHub
+      </a>
+      <a class="btn" href="#quickstart">Quickstart</a>
+      <a class="btn" href="demo-script.html">Demo script</a>
+    </div>
+
+    <div class="video">
+      <video controls preload="metadata" playsinline poster="images/demo-poster.jpg">
+        <source src="video/semantic-cache-demo.mp4" type="video/mp4">
+        Your browser can't play this video. <a href="video/semantic-cache-demo.mp4">Download the MP4</a>.
+      </video>
+    </div>
+    <p class="video-meta">Demo · 1:44 · <a href="video/semantic-cache-demo.mp4">MP4</a> · <a href="demo-script.html">script</a></p>
+  </div>
+</header>
+
+<section id="problem" class="soft">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <h2>The same question, worded differently, costs you every time</h2>
+        <p class="sub">Support bots, FAQ assistants and internal help desks answer the same few hundred questions all day.
+          Each rewording is a full LLM call: you pay for the tokens and the user waits, for an answer you already have.</p>
+        <ul class="features">
+          <li><b>The n8n model and Agent nodes don't cache responses.</b> The caching options that exist are the providers' prompt caching, which only discounts a repeated prefix; the model still runs.</li>
+          <li><b>Exact-match caches</b> (hash the input) miss every rewording.</li>
+          <li><b>Hand-built semantic caching</b> means wiring vector-store, IF and LLM nodes around each agent, and it still doesn't know about tools, context or tenants.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="k">Without vs. with Semantic Cache</div>
+        <div class="bubbles">
+          <div class="bubble">What is the capital of France? <span class="tag llm">LLM</span></div>
+          <div class="bubble hit">Whats the capital of France? <span class="tag cache">from cache</span></div>
+          <div class="bubble hit">What's France's capital city? <span class="tag cache">from cache</span></div>
+          <div class="bubble">What is the capital of Germany? <span class="tag llm">LLM</span></div>
+        </div>
+        <p style="margin-top:14px">Same meaning → served from Redis. Different meaning → goes to the model.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>One node, in the Agent's Chat Model slot</h2>
+    <p class="sub">Plug your real chat model and an embeddings model into it. Everything else about your agent stays the same.</p>
+
+    <div class="split">
+      <figure>
+        <img src="images/workflow-canvas.png" alt="n8n canvas: Chat Trigger → AI Agent → Semantic Cache, with OpenAI Chat Model and Embeddings OpenAI connected to it">
+        <figcaption>Chat Trigger → AI Agent → <b>Semantic Cache</b> → any chat model + any embeddings model.</figcaption>
+      </figure>
+      <div class="grid" style="gap:14px">
+        <div class="card"><h3>Semantic</h3><p>The last user question is embedded and compared by cosine similarity, so rewordings hit the cache.</p></div>
+        <div class="card"><h3>Scoped, safe by default</h3><p>Answers are reused only for the same system prompt, model, settings and tools, and optionally per user or tenant.</p></div>
+        <div class="card"><h3>Agent-aware</h3><p>Calls carrying tool results always go to the model. Tool-call decisions are cached only if you opt in.</p></div>
+        <div class="card"><h3>Transparent, and fails open</h3><p>Every hit or miss shows in n8n's execution log with its similarity score. If Redis is down, the agent just calls the model.</p></div>
+      </div>
+    </div>
+
+    <h3 style="margin:48px 0 14px">What happens on each model call</h3>
+    <div class="mermaid">
+flowchart LR
+    S([Agent calls the model]) --> L{Last message<br/>is the user's?}
+    L -- "no: tool result" --> BY[Call the model<br/>never cache fresh tool output]
+    L -- yes --> K[Exact-match scope<br/>model + tools + context]
+    K --> E[Embed the question]
+    E --> Q[(Redis: nearest<br/>question in scope)]
+    Q --> D{similarity ≥<br/>threshold?}
+    D -- yes --> HIT[HIT<br/>stored answer, 0 tokens]
+    D -- no --> MISS[MISS<br/>call the model,<br/>store the answer]
+    </div>
+  </div>
+</section>
+
+<section id="screens" class="soft">
+  <div class="wrap">
+    <h2>See it in n8n</h2>
+    <p class="sub">Every decision shows in the execution log. On a hit the model node doesn't run at all.</p>
+    <div class="grid g2">
+      <figure>
+        <img src="images/cache-hit.png" alt="Cache hit: Semantic Cache output shows cache hit with similarity 0.90 and the matched question; the OpenAI Chat Model node did not run">
+        <figcaption><b>Hit.</b> The reworded question matched the stored one (similarity 0.90). The OpenAI node has no green check and isn't in the log: it never ran.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/cache-miss.png" alt="Cache miss: closestSimilarity 0.762 against the France question; the OpenAI model runs">
+        <figcaption><b>Miss.</b> A different question goes to the model. The log shows the closest stored question (0.762), so tuning the threshold is easy.</figcaption>
+      </figure>
+    </div>
+    <p class="shot-note">Screenshots from a local n8n 2.50 run using the repo's offline mock model. With real OpenAI embeddings, paraphrases typically score 0.9–0.97.</p>
+  </div>
+</section>
+
+<section id="different">
+  <div class="wrap">
+    <h2>How it's different from what already exists</h2>
+    <p class="sub">Semantic caching isn't a new idea. What's new is having it inside the n8n Agent as a drop-in model sub-node.</p>
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th></th><th>Matches paraphrases</th><th>Drop-in for the Agent</th><th>Skips the LLM call</th><th>Agent-aware</th><th>Scoped</th></tr>
+      </thead>
+      <tbody>
+        <tr class="us"><td>Semantic Cache (this node)</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td><td class="c y">✓</td></tr>
+        <tr><td>n8n template: semantic caching with Redis Vector Store (<a href="https://n8n.io/workflows/10887">#10887</a>)</td><td class="c y">✓</td><td class="c n">✗ hand-built workflow</td><td class="c y">✓</td><td class="c n">✗</td><td class="c n">✗</td></tr>
+        <tr><td>Exact-match cache nodes (e.g. <code>n8n-nodes-smartcache</code>)</td><td class="c n">✗</td><td class="c n">✗ steps in the main flow</td><td class="c y">✓</td><td class="c n">✗</td><td class="c">manual</td></tr>
+        <tr><td>Provider prompt caching (OpenAI, Anthropic)</td><td class="c n">✗</td><td class="c y">built in</td><td class="c n">✗ discounts a prefix</td><td class="c">n/a</td><td class="c">n/a</td></tr>
+        <tr><td>Semantic-cache libraries and services</td><td class="c y">✓</td><td class="c n">✗ code, not n8n</td><td class="c y">✓</td><td class="c n">✗</td><td class="c">manual</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart" class="soft">
+  <div class="wrap">
+    <h2>Quickstart</h2>
+    <p class="sub">About five minutes with Docker, an OpenAI key and any Redis. Full details, the Redis guide and troubleshooting are in the <a href="https://github.com/softchris/semantic-caching#readme">README</a>.</p>
+    <ol class="steps">
+      <li>
+        <h3>Start Redis with a password</h3>
+<pre><code>docker run -d --name redis -p 6379:6379 redis redis-server --requirepass change-me</code></pre>
+      </li>
+      <li>
+        <h3>Build the node</h3>
+<pre><code>git clone https://github.com/softchris/semantic-caching.git
+cd semantic-caching
+npm install --ignore-scripts
+npm run build</code></pre>
+      </li>
+      <li>
+        <h3>Start n8n with the node loaded</h3>
+<pre><code>docker run -it --rm -p 5678:5678 \
+  -v ~/.n8n:/home/node/.n8n \
+  -v "$PWD":/ext/semantic-cache \
+  -e N8N_CUSTOM_EXTENSIONS=/ext/semantic-cache/dist \
+  n8nio/n8n</code></pre>
+      </li>
+      <li>
+        <h3>Import the demo and add credentials</h3>
+        <p>Import <code>demo/semantic-cache-demo.workflow.json</code>. On the Semantic Cache node, create a <b>Redis</b> credential:
+          host <code>host.docker.internal</code>, port <code>6379</code>, password <code>change-me</code>, user empty. Add your OpenAI key to the two OpenAI nodes.</p>
+      </li>
+      <li>
+        <h3>Ask twice, in different words</h3>
+        <p>Open the chat and send <i>"What is the capital of France?"</i>, then <i>"Whats the capital of France?"</i>.
+          Click <b>Semantic Cache</b> in the Logs panel: the first is a <code>miss</code>, the second a <code>hit</code>.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Semantic Cache for n8n · MIT licensed · built for an n8n hackathon</span>
+    <span><a href="https://github.com/softchris/semantic-caching">GitHub</a> · <a href="https://github.com/softchris/semantic-caching#managing-redis">Redis guide</a> · <a href="demo-script.html">Demo script</a></span>
+  </div>
+</footer>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: 'Inter, -apple-system, Segoe UI, sans-serif',
+      primaryColor: '#ffffff', primaryBorderColor: '#c9c9d3', primaryTextColor: '#17171c',
+      lineColor: '#9a9aa6', tertiaryColor: '#f6f6f8'
+    }
+  });
+</script>
+</body>
+</html>

@@ -9,7 +9,7 @@ straight from Redis: no LLM call, no tokens, no waiting.
     <img src="docs/images/demo-thumbnail.png" alt="Watch the demo video (1:44): Semantic Cache for n8n AI Agents" width="760">
   </a>
   <br>
-  <sub>▶ Click to watch the 1:44 demo · <a href="docs/video/semantic-cache-demo.mp4">MP4 in repo</a> · <a href="docs/demo-script.md">script</a></sub>
+  <sub>▶ Click to watch the 1:44 demo · <a href="https://softchris.github.io/semantic-caching/"><b>project site</b></a> · <a href="docs/video/semantic-cache-demo.mp4">MP4 in repo</a> · <a href="docs/demo-script.md">script</a></sub>
 </p>
 
 > Hackathon project · works with any chat model n8n supports · plain Redis, no vector module needed ·
@@ -472,7 +472,7 @@ nodes/SemanticCache/
   store.ts                CacheStore interface + plain-Redis implementation
 demo/                     importable demo workflow
 test/                     e2e tests, offline OpenAI mock, real-n8n smoke workflow
-docs/                     screenshots, demo video (docs/video/) and its script (docs/demo-script.md)
+docs/                     GitHub Pages site (index.html), screenshots, demo video and its script
 ```
 
 ## License
