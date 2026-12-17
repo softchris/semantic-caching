@@ -5,11 +5,15 @@
 straight from Redis: no LLM call, no tokens, no waiting.
 
 <p align="center">
-  <img src="docs/images/workflow-canvas.png" alt="n8n workflow: Chat Trigger → AI Agent → Semantic Cache → OpenAI Chat Model + Embeddings" width="620">
+  <a href="https://github.com/softchris/semantic-caching/blob/main/docs/video/semantic-cache-demo.mp4" title="Watch the 1:44 demo video">
+    <img src="docs/images/demo-thumbnail.png" alt="Watch the demo video (1:44): Semantic Cache for n8n AI Agents" width="760">
+  </a>
+  <br>
+  <sub>▶ Click to watch the 1:44 demo · <a href="docs/video/semantic-cache-demo.mp4">download MP4</a> · <a href="docs/demo-script.md">script</a></sub>
 </p>
 
 > Hackathon project · works with any chat model n8n supports · plain Redis, no vector module needed ·
-> tested on n8n 2.50 · 🎬 [2-minute demo script](docs/demo-script.md)
+> tested on n8n 2.50
 
 ---
 
@@ -35,6 +39,10 @@ hundred questions all day.
 
 Put one node in the Agent's **Chat Model** slot and plug your real model into it:
 
+<p align="center">
+  <img src="docs/images/workflow-canvas.png" alt="n8n workflow: Chat Trigger → AI Agent → Semantic Cache → OpenAI Chat Model + Embeddings" width="560">
+</p>
+
 ```mermaid
 flowchart LR
     T[Chat Trigger] --> A[AI Agent]
@@ -57,12 +65,14 @@ flowchart LR
 
 You need Docker (or Node 24+), an OpenAI API key, and any Redis.
 
-### 1. Start Redis
+### 1. Start Redis (with a password)
 
 ```bash
-docker run -d --name redis -p 6379:6379 redis
-# or: brew install redis && brew services start redis
+docker run -d --name redis -p 6379:6379 redis redis-server --requirepass change-me
 ```
+
+Pick your own password; you'll enter it in the n8n credential in step 5. Prefer Homebrew, want data
+to survive restarts, or need to clear the cache while testing? See [Managing Redis](#managing-redis).
 
 ### 2. Build the node
 
@@ -112,7 +122,9 @@ Open http://localhost:5678, go to **Workflows → Import from File**, and pick
 | Node | Credential |
 |---|---|
 | OpenAI Chat Model, Embeddings OpenAI | Your OpenAI API key |
-| Semantic Cache | **Redis**: Host `host.docker.internal` (n8n in Docker) or `127.0.0.1` (npx). Port `6379`. Enter the bare host only, no `http://` prefix. |
+| Semantic Cache | **Redis**: Host `host.docker.internal` (n8n in Docker) or `127.0.0.1` (npx). Port `6379`. Password: the one from step 1. User: empty. Enter the bare host only, no `http://` prefix. |
+
+Field-by-field details are in [The n8n Redis credential](#the-n8n-redis-credential).
 
 ### 6. Try it
 
@@ -127,6 +139,136 @@ Click the **Semantic Cache** entry in the *Logs* panel to see each decision.
 
 > **Using chat memory?** Set *Context Matching* to **System Prompt Only**. With *Full Conversation*, the
 > growing chat history is part of the key, so repeats in a long conversation won't match.
+
+## Managing Redis
+
+The node works with any Redis 6+ (also Valkey, Upstash, Redis Cloud). It only needs basic commands
+(hashes and sorted sets), no RediSearch or vector module.
+
+### Set up Redis
+
+<details open>
+<summary><b>Docker</b> (recommended)</summary>
+
+```bash
+# with a password, and data kept in a named volume across restarts
+docker run -d --name redis -p 6379:6379 -v redis-data:/data \
+  redis redis-server --requirepass change-me --appendonly yes
+
+docker stop redis      # stop
+docker start redis     # start again (password and data are kept)
+docker logs redis      # see what it's doing
+```
+
+Change the password later: `docker rm -f redis` and run the command again with the new password. The
+`redis-data` volume keeps the cached entries.
+</details>
+
+<details>
+<summary><b>Homebrew</b> (macOS)</summary>
+
+```bash
+brew install redis
+# set a password permanently in the config file, then (re)start
+echo "requirepass change-me" >> "$(brew --prefix)/etc/redis.conf"
+brew services restart redis
+
+brew services stop redis   # stop
+```
+
+`redis-cli CONFIG SET requirepass change-me` also sets a password, but only until Redis restarts.
+</details>
+
+<details>
+<summary><b>Hosted</b> (Redis Cloud, Upstash, …)</summary>
+
+Use the host, port, user and password from the provider's dashboard, and turn on **SSL** in the
+credential if the provider requires TLS (Upstash does).
+</details>
+
+### The n8n Redis credential
+
+The Semantic Cache node uses n8n's built-in **Redis** credential. Open the node, then choose
+**Credential → Create new credential**.
+
+| Field | Value |
+|---|---|
+| **Password** | The `requirepass` password, e.g. `change-me`. Leave empty only if Redis has no password. |
+| **User** | Leave empty (Redis then uses the `default` user). Only fill it in if you created an ACL user. |
+| **Host** | Bare hostname, no `http://` and no port. See the table below. |
+| **Port** | `6379` (or your provider's port) |
+| **Database Number** | `0`, or e.g. `1` to keep the cache in its own database (see *Clear the cache*) |
+| **SSL** | Off for local Redis. On for most hosted providers. |
+
+Which **Host** to use depends on where n8n runs:
+
+| n8n runs… | Redis runs… | Host |
+|---|---|---|
+| in Docker | on your machine (Docker with `-p 6379:6379`, or Homebrew) | `host.docker.internal` |
+| via `npx n8n` | on your machine | `127.0.0.1` |
+| in Docker Compose | as a service in the same compose file | the service name, e.g. `redis` |
+| anywhere | hosted | the provider's hostname |
+
+Save the credential. n8n tests the connection, and you should see *Connection tested successfully*.
+
+### Work with Redis from the terminal
+
+Set the password once per terminal session so you don't have to type `-a` on every command:
+
+```bash
+export REDISCLI_AUTH=change-me     # redis-cli picks this up automatically
+redis-cli ping                     # → PONG
+```
+
+(Redis in Docker without `redis-cli` installed locally? Prefix the commands with
+`docker exec -it -e REDISCLI_AUTH=change-me redis`, e.g. `docker exec -it -e REDISCLI_AUTH=change-me redis redis-cli ping`.)
+
+**Look at what's cached:**
+
+```bash
+# all cache keys: one idx:<scope> per context, one e:<id> per stored answer
+redis-cli --scan --pattern 'n8n-semantic-cache:*'
+
+# how many answers are cached
+redis-cli --scan --pattern 'n8n-semantic-cache:e:*' | wc -l
+
+# the question behind one entry, and how long until it expires (seconds)
+redis-cli HGET n8n-semantic-cache:e:<id> q
+redis-cli TTL  n8n-semantic-cache:e:<id>
+
+# how many entries one scope holds
+redis-cli ZCARD n8n-semantic-cache:idx:<scope>
+```
+
+The `<scope>` in a key is the same `key.scope` value the node shows in n8n's execution log, so you can
+match a log entry to its Redis keys.
+
+### Clear the cache (handy while testing)
+
+```bash
+# delete only this node's keys (safe if the Redis also holds other data)
+redis-cli --scan --pattern 'n8n-semantic-cache:*' | xargs -r redis-cli DEL
+
+# or wipe the whole current database (fine for a Redis used only for this)
+redis-cli FLUSHDB
+```
+
+If Redis holds other data, give the cache its own database: set **Database Number** to `1` in the
+credential, then clear it with `redis-cli -n 1 FLUSHDB`. Changing **Key Prefix** in the node's options
+also starts a fresh, empty cache without deleting anything.
+
+Entries also expire on their own after the node's **TTL** (default 24 hours).
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Credential test: `getaddrinfo ENOTFOUND http://127.0.0.1` | The Host field contains a URL. Enter only `127.0.0.1` (or the hostname). |
+| Credential test: `Connection refused` while `redis-cli ping` works | n8n runs in Docker, where `127.0.0.1` is the container itself. Use `host.docker.internal`. |
+| `NOAUTH Authentication required` in the terminal | Redis has a password. Run `export REDISCLI_AUTH=…` or add `-a <password>`. |
+| `WRONGPASS invalid username-password pair` | The password is wrong, or the User field is filled in. Clear User and re-enter the password. |
+| Node log shows `"cache": "error"` | Redis was unreachable during the call. The agent still answered via the model (fail-open). Check that Redis is running and that the credential is correct. |
+| Every message is a `miss` with `"scanned": 0` | Each message lands in a different scope, usually because chat memory is in the context. Set *Context Matching* to **System Prompt Only**, and compare `key.contextHash` between two log entries. |
 
 ---
 
@@ -330,7 +472,7 @@ nodes/SemanticCache/
   store.ts                CacheStore interface + plain-Redis implementation
 demo/                     importable demo workflow
 test/                     e2e tests, offline OpenAI mock, real-n8n smoke workflow
-docs/                     screenshots and the demo video script (docs/demo-script.md)
+docs/                     screenshots, demo video (docs/video/) and its script (docs/demo-script.md)
 ```
 
 ## License
