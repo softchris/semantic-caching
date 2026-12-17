@@ -5,11 +5,11 @@
 straight from Redis: no LLM call, no tokens, no waiting.
 
 <p align="center">
-  <a href="https://github.com/softchris/semantic-caching/blob/main/docs/video/semantic-cache-demo.mp4" title="Watch the 1:44 demo video">
+  <a href="https://cdn.jsdelivr.net/gh/softchris/semantic-caching@main/docs/video/semantic-cache-demo.mp4" title="Watch the 1:44 demo video">
     <img src="docs/images/demo-thumbnail.png" alt="Watch the demo video (1:44): Semantic Cache for n8n AI Agents" width="760">
   </a>
   <br>
-  <sub>▶ Click to watch the 1:44 demo · <a href="docs/video/semantic-cache-demo.mp4">download MP4</a> · <a href="docs/demo-script.md">script</a></sub>
+  <sub>▶ Click to watch the 1:44 demo · <a href="docs/video/semantic-cache-demo.mp4">MP4 in repo</a> · <a href="docs/demo-script.md">script</a></sub>
 </p>
 
 > Hackathon project · works with any chat model n8n supports · plain Redis, no vector module needed ·
