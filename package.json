@@ -1,0 +1,45 @@
+{
+  "name": "n8n-nodes-semantic-cache",
+  "version": "0.1.0",
+  "description": "Drop-in semantic cache for n8n AI Agents: serves answers to similar questions from Redis instead of calling the LLM",
+  "keywords": [
+    "n8n-community-node-package",
+    "semantic-cache",
+    "llm",
+    "redis",
+    "langchain"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/softchris/semantic-caching.git"
+  },
+  "homepage": "https://github.com/softchris/semantic-caching#readme",
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && cp nodes/SemanticCache/*.svg dist/nodes/SemanticCache/",
+    "test": "npm run build && node test/e2e.mjs"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [],
+    "nodes": [
+      "dist/nodes/SemanticCache/SemanticCache.node.js"
+    ]
+  },
+  "dependencies": {
+    "@langchain/core": "1.2.8",
+    "redis": "4.6.14"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "n8n-workflow": "3.6.2",
+    "typescript": "^5.6.0"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
